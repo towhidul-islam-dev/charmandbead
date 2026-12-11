@@ -19,7 +19,8 @@ export default async function ProductsServerPage({ searchParams }) {
     const suspenseKey = `${categorySlug}-${searchQuery}-${currentPage}`;
 
     return (
-        <main className="relative min-h-screen pb-24 overflow-hidden bg-white">
+        /* Replaced overflow-hidden with overflow-x-hidden so sticky search bar tracks window scroll properly */
+        <main className="relative min-h-screen pb-24 overflow-x-hidden bg-white">
             {/* Ambient Brand Glows */}
             <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[#FBB6E6]/15 blur-[100px] rounded-full -z-10 translate-x-1/4 -translate-y-1/4" />
             <div className="absolute top-20 left-0 w-[300px] h-[300px] bg-[#3E442B]/5 blur-[80px] rounded-full -z-10 -translate-x-1/4" />
@@ -165,8 +166,8 @@ async function ProductDataWrapper({ categorySlug, searchQuery, page, limit }) {
                                         scroll={false}
                                         className={`min-w-[44px] h-11 flex flex-col items-center justify-center rounded-full text-[11px] font-black transition-all duration-300 active:scale-90 ${
                                             page === p 
-                                            ? 'bg-[#3E442B] text-white shadow-lg' 
-                                            : 'text-gray-400 hover:text-[#EA638C] hover:bg-white'
+                                                ? 'bg-[#3E442B] text-white shadow-lg' 
+                                                : 'text-gray-400 hover:text-[#EA638C] hover:bg-white'
                                         }`}
                                     >
                                         {page === p && <span className="text-[6px] uppercase tracking-tighter opacity-60 leading-none mb-0.5">Pg</span>}

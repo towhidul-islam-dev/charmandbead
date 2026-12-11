@@ -340,19 +340,19 @@ export default function CheckoutPage() {
     }
 
     if (!phone || !isValidBDPhone(phone)) {
-  toast.error(
-    "Valid BD phone number is required (e.g. 01725-101880, 01725101880, or +8801725101880)"
-  );
-  return;
-}
+      toast.error(
+        "Valid BD phone number is required (e.g. 01725-101880, 01725101880, or +8801725101880)",
+      );
+      return;
+    }
 
-// Check sender account/phone number
-if (!qrSenderPhone || !isValidBDPhone(qrSenderPhone)) {
-  toast.error(
-    "Valid sender account/phone number is required (e.g. 01725-101880 or 01725101880)"
-  );
-  return;
-}
+    // Check sender account/phone number
+    if (!qrSenderPhone || !isValidBDPhone(qrSenderPhone)) {
+      toast.error(
+        "Valid sender account/phone number is required (e.g. 01725-101880 or 01725101880)",
+      );
+      return;
+    }
     if (!qrTxnId.trim()) {
       toast.error("Transaction ID (TxnID) is required");
       return;
@@ -368,30 +368,58 @@ if (!qrSenderPhone || !isValidBDPhone(qrSenderPhone)) {
     try {
       const screenshotBase64 = await convertFileToBase64(paymentScreenshot);
       const userEmail = session?.user?.email || activeAddress?.email || "";
-const cleanedDeliveryPhone = sanitizeBDPhone(phone);
-const cleanedSenderPhone = sanitizeBDPhone(qrSenderPhone);
+      const cleanedDeliveryPhone = sanitizeBDPhone(phone);
+      const cleanedSenderPhone = sanitizeBDPhone(qrSenderPhone);
 
-const orderData = {
+      const orderData = {
         userId: session?.user?.id,
         email: userEmail,
         customerName: customerName.trim(),
         items: checkoutItems.map((item) => {
-          let variantName = "N/A";
-          if (typeof item.variant === "string") {
-            variantName = item.variant;
-          } else if (item.variant?.name) {
-            variantName = item.variant.name;
-          }
+          const resolvedVariantId =
+            item.variantId ||
+            item.variant?._id ||
+            item.variant?.variantId ||
+            null;
+
+          const variantName =
+            typeof item.variant === "string"
+              ? item.variant
+              : item.variant?.name ||
+                item.variantName ||
+                item.color ||
+                "Default";
+
+          const resolvedSku = item.sku || item.variant?.sku || "";
+          const resolvedSize = item.size || item.variant?.size || "N/A";
+          const resolvedColor = item.color || item.variant?.color || "";
+          const itemImg =
+            item.image ||
+            item.imageUrl ||
+            item.thumbnail ||
+            item.variant?.image ||
+            "/placeholder.png";
 
           return {
             productId: item.productId || item._id,
             name: item.name || item.productName,
             price: Number(item.price),
             quantity: Number(item.quantity),
-            image: item.image || item.thumbnail || "/placeholder.png",
-            variant: variantName,
-            size: item.size || "N/A",
-            note: item.note || "", // 🟢 Captures the item note and passes it to createOrder
+            image: itemImg,
+            variantId: resolvedVariantId,
+            sku: resolvedSku,
+            color: resolvedColor,
+            size: resolvedSize,
+            variant: {
+              _id: resolvedVariantId,
+              variantId: resolvedVariantId,
+              name: variantName,
+              color: resolvedColor,
+              size: resolvedSize,
+              sku: resolvedSku,
+              image: itemImg,
+            },
+            note: item.note || "",
           };
         }),
         totalAmount: Number((finalTotal + mobileBankingFee).toFixed(2)),
@@ -992,70 +1020,84 @@ const orderData = {
 
       {/* SUCCESS MODAL */}
       {showSuccessModal && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-    <div className="bg-white max-w-md w-full rounded-[2.5rem] p-8 text-center space-y-6 shadow-2xl border-4 border-[#EA638C] animate-in fade-in zoom-in duration-200">
-      <div className="w-20 h-20 mx-auto bg-[#FBB6E6]/30 text-[#EA638C] rounded-full flex items-center justify-center">
-        <CheckCircle2 size={42} />
-      </div>
-      <div className="space-y-2">
-        <h3 className="text-2xl font-serif font-bold text-[#3E442B] italic uppercase">
-          Order Confirmed!
-        </h3>
-        <p className="text-xs leading-relaxed text-gray-500">
-          Thank you for your purchase. Your payment verification is in
-          progress and your order is being packed.
-        </p>
-      </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+          <div className="bg-white max-w-md w-full rounded-[2.5rem] p-8 text-center space-y-6 shadow-2xl border-4 border-[#EA638C] animate-in fade-in zoom-in duration-200">
+            <div className="w-20 h-20 mx-auto bg-[#FBB6E6]/30 text-[#EA638C] rounded-full flex items-center justify-center">
+              <CheckCircle2 size={42} />
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-2xl font-serif font-bold text-[#3E442B] italic uppercase">
+                Order Confirmed!
+              </h3>
+              <p className="text-xs leading-relaxed text-gray-500">
+                Thank you for your purchase. Your payment verification is in
+                progress and your order is being packed.
+              </p>
+            </div>
 
-      {/* Estimated Delivery Time Range Badge */}
-      {(() => {
-        const cityText = (activeAddress?.city || "").toLowerCase();
-        const thanaText = (activeAddress?.thana || "").toLowerCase();
+            {/* Estimated Delivery Time Range Badge */}
+            {(() => {
+              const cityText = (activeAddress?.city || "").toLowerCase();
+              const thanaText = (activeAddress?.thana || "").toLowerCase();
 
-        const isSuburban = DHAKA_SUBURBAN_THANAS?.some(
-          (t) => cityText.includes(t.toLowerCase()) || thanaText.includes(t.toLowerCase())
-        );
+              const isSuburban = DHAKA_SUBURBAN_THANAS?.some(
+                (t) =>
+                  cityText.includes(t.toLowerCase()) ||
+                  thanaText.includes(t.toLowerCase()),
+              );
 
-        const isInsideDhakaOrSavar = 
-          !isSuburban && (
-            cityText.includes("dhaka") || 
-            cityText.includes("savar") ||
-            thanaText.includes("savar") ||
-            INSIDE_DHAKA_THANAS?.some((t) => thanaText === t.toLowerCase() || cityText.includes(t.toLowerCase()))
-          );
+              const isInsideDhakaOrSavar =
+                !isSuburban &&
+                (cityText.includes("dhaka") ||
+                  cityText.includes("savar") ||
+                  thanaText.includes("savar") ||
+                  INSIDE_DHAKA_THANAS?.some(
+                    (t) =>
+                      thanaText === t.toLowerCase() ||
+                      cityText.includes(t.toLowerCase()),
+                  ));
 
-        // Inside Dhaka/Savar: 3 to 5 days | Outer Districts & Suburban: 4 to 6 days
-        const minDays = isInsideDhakaOrSavar ? 3 : 4;
-        const maxDays = isInsideDhakaOrSavar ? 5 : 6;
+              // Inside Dhaka/Savar: 3 to 5 days | Outer Districts & Suburban: 4 to 6 days
+              const minDays = isInsideDhakaOrSavar ? 3 : 4;
+              const maxDays = isInsideDhakaOrSavar ? 5 : 6;
 
-        const startDate = new Date();
-        startDate.setDate(startDate.getDate() + minDays);
+              const startDate = new Date();
+              startDate.setDate(startDate.getDate() + minDays);
 
-        const endDate = new Date();
-        endDate.setDate(endDate.getDate() + maxDays);
+              const endDate = new Date();
+              endDate.setDate(endDate.getDate() + maxDays);
 
-        const formattedStart = startDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-        const formattedEnd = endDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+              const formattedStart = startDate.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+              });
+              const formattedEnd = endDate.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+              });
 
-        return (
-          <div className="p-4 rounded-2xl bg-[#FBB6E6]/20 border border-[#FBB6E6] text-[#3E442B] text-xs flex flex-col items-center justify-center gap-1">
-            <span className="font-bold uppercase tracking-wider text-[10px] text-[#EA638C]">Estimated Delivery</span>
-            <span className="font-semibold">
-              Expected between <strong>{formattedStart}</strong> and <strong>{formattedEnd}</strong> ({minDays}–{maxDays} days)
-            </span>
+              return (
+                <div className="p-4 rounded-2xl bg-[#FBB6E6]/20 border border-[#FBB6E6] text-[#3E442B] text-xs flex flex-col items-center justify-center gap-1">
+                  <span className="font-bold uppercase tracking-wider text-[10px] text-[#EA638C]">
+                    Estimated Delivery
+                  </span>
+                  <span className="font-semibold">
+                    Expected between <strong>{formattedStart}</strong> and{" "}
+                    <strong>{formattedEnd}</strong> ({minDays}–{maxDays} days)
+                  </span>
+                </div>
+              );
+            })()}
+
+            <button
+              onClick={() => router.push("/dashboard/orders")}
+              className="w-full py-4 bg-[#3E442B] hover:bg-[#EA638C] text-white rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>View My Orders</span> <ArrowRight size={16} />
+            </button>
           </div>
-        );
-      })()}
-
-      <button
-        onClick={() => router.push("/dashboard/orders")}
-        className="w-full py-4 bg-[#3E442B] hover:bg-[#EA638C] text-white rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-      >
-        <span>View My Orders</span> <ArrowRight size={16} />
-      </button>
-    </div>
-  </div>
-)}
+        </div>
+      )}
     </div>
   );
 }

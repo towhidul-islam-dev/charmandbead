@@ -4,26 +4,21 @@
 
 :root {
   --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
+  --background-start-rgb: 255, 255, 255;
   --background-end-rgb: 255, 255, 255;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
+html,
+body {
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  background-color: #ffffff;
+  color: #3E442B;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+  margin: 0;
+  padding: 0;
 }
 
 @layer utilities {
@@ -33,18 +28,13 @@ body {
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-
-  /* Hide scrollbar for IE, Edge and Firefox */
   .no-scrollbar {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 
-/* ... existing tailwind imports like @tailwind base; ... */
-
 @media print {
-  /* Hide everything except the order card */
   nav,
   footer,
   .back-link,
@@ -80,9 +70,37 @@ body {
 }
 
 [data-sonner-toaster] {
-  margin-top: 80px !important; /* This keeps toasts below your 20rem Navbar height */
+  margin-top: 80px !important;
 }
+
 .modal-arrow {
   @apply absolute w-4 h-4 rotate-45 bg-[#3E442B] border-t border-l border-white/10 shadow-[-2px_-2px_5px_rgba(0,0,0,0.1)];
   content: '';
+}
+
+@keyframes traverseGradient {
+  0% { transform: translateX(-120%); }
+  50% { transform: translateX(120%); }
+  100% { transform: translateX(-120%); }
+}
+
+@keyframes vibrantPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 8px 32px 0 rgba(234, 99, 140, 0.25), inset 0 0 15px rgba(251, 182, 230, 0.4);
+    border-color: rgba(234, 99, 140, 0.8);
+  }
+  50% {
+    transform: scale(1.012);
+    box-shadow: 0 14px 45px 0 rgba(234, 99, 140, 0.45), inset 0 0 25px rgba(251, 182, 230, 0.8);
+    border-color: rgba(234, 99, 140, 1);
+  }
+}
+
+.animate-traverse-gradient {
+  animation: traverseGradient 7s ease-in-out infinite;
+}
+
+.animate-vibrant-pulse {
+  animation: vibrantProfile 2.5s ease-in-out infinite;
 }
