@@ -391,50 +391,22 @@ export default function CheckoutPage() {
         email: userEmail,
         customerName: customerName.trim(),
         items: checkoutItems.map((item) => {
-          const resolvedVariantId =
-            item.variantId ||
-            item.variant?._id ||
-            item.variant?.variantId ||
-            null;
-
-          const variantName =
-            typeof item.variant === "string"
-              ? item.variant
-              : item.variant?.name ||
-                item.variantName ||
-                item.color ||
-                "Default";
-
-          const resolvedSku = item.sku || item.variant?.sku || "";
-          const resolvedSize = item.size || item.variant?.size || "N/A";
-          const resolvedColor = item.color || item.variant?.color || "";
-          const itemImg =
-            item.image ||
-            item.imageUrl ||
-            item.thumbnail ||
-            item.variant?.image ||
-            "/placeholder.png";
+          let variantName = "N/A";
+          if (typeof item.variant === "string") {
+            variantName = item.variant;
+          } else if (item.variant?.name) {
+            variantName = item.variant.name;
+          }
 
           return {
             productId: item.productId || item._id,
             name: item.name || item.productName,
             price: Number(item.price),
             quantity: Number(item.quantity),
-            image: itemImg,
-            variantId: resolvedVariantId,
-            sku: resolvedSku,
-            color: resolvedColor,
-            size: resolvedSize,
-            variant: {
-              _id: resolvedVariantId,
-              variantId: resolvedVariantId,
-              name: variantName,
-              color: resolvedColor,
-              size: resolvedSize,
-              sku: resolvedSku,
-              image: itemImg,
-            },
-            note: item.note || "",
+            image: item.image || item.thumbnail || "/placeholder.png",
+            variant: variantName,
+            size: item.size || "N/A",
+            note: item.note || "", // 🟢 Captures the item note and passes it to createOrder
           };
         }),
         totalAmount: Number((finalTotal + mobileBankingFee).toFixed(2)),
@@ -960,21 +932,21 @@ export default function CheckoutPage() {
             )}
           </div>
 
-<div className="relative group">
-  <div
-    aria-hidden="true"
-    className="
+          <div className="relative group">
+            <div
+              aria-hidden="true"
+              className="
       pointer-events-none absolute inset-x-2 -bottom-1 h-4 rounded-full
       bg-gradient-to-r from-[#EA638C] via-[#FBB6E6] to-[#3E442B]
       opacity-20 blur-md transition-opacity duration-300
       group-hover:opacity-55
     "
-  />
-  <button
-    type="button"
-    disabled={loading}
-    onClick={handlePlaceOrder}
-    className="
+            />
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handlePlaceOrder}
+              className="
       relative w-full overflow-hidden rounded-2xl px-4 py-3.5
       bg-gradient-to-r from-[#3E442B] via-[#4c5436] to-[#3E442B]
       text-white font-semibold tracking-wide
@@ -987,60 +959,63 @@ export default function CheckoutPage() {
       disabled:opacity-60 disabled:pointer-events-none
       cursor-pointer
     "
-  >
-    <span
-      aria-hidden="true"
-      className="
+            >
+              <span
+                aria-hidden="true"
+                className="
         z-0 pointer-events-none absolute inset-y-0 -left-full w-1/2
         -skew-x-12 bg-gradient-to-r from-transparent via-[#FBB6E6]/25 to-transparent
         transition-all duration-700 ease-out
         group-hover:left-[140%]
       "
-    />
-    {loading ? (
-      <span className="relative z-10 flex items-center justify-center gap-2 text-[11px] uppercase tracking-wider whitespace-nowrap">
-        <Loader2 className="animate-spin text-[#FBB6E6] shrink-0" size={16} />
-        <span>Placing Order...</span>
-      </span>
-    ) : (
-      <span className="relative z-10 flex items-center justify-center gap-2">
-        <Sparkles
-          size={14}
-          className="text-[#FBB6E6] shrink-0 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
-        />
+              />
+              {loading ? (
+                <span className="relative z-10 flex items-center justify-center gap-2 text-[11px] uppercase tracking-wider whitespace-nowrap">
+                  <Loader2
+                    className="animate-spin text-[#FBB6E6] shrink-0"
+                    size={16}
+                  />
+                  <span>Placing Order...</span>
+                </span>
+              ) : (
+                <span className="relative z-10 flex items-center justify-center gap-2">
+                  <Sparkles
+                    size={14}
+                    className="text-[#FBB6E6] shrink-0 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
+                  />
 
-        {/* Amount: visible normally, hidden on hover */}
-        <span
-          className="
+                  {/* Amount: visible normally, hidden on hover */}
+                  <span
+                    className="
             max-w-[140px] opacity-100
             rounded-lg bg-[#EA638C] px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold text-white whitespace-nowrap
             transition-all duration-300 ease-out
             group-hover:max-w-0 group-hover:px-0 group-hover:opacity-0 group-hover:overflow-hidden
           "
-        >
-          ৳{payableNow.toFixed(2)}
-        </span>
+                  >
+                    ৳{payableNow.toFixed(2)}
+                  </span>
 
-        {/* Confirm Order: hidden normally, appears on hover */}
-        <span
-          className="
+                  {/* Confirm Order: hidden normally, appears on hover */}
+                  <span
+                    className="
             max-w-0 opacity-0 overflow-hidden
             text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-white whitespace-nowrap
             transition-all duration-300 ease-out
             group-hover:max-w-[200px] group-hover:opacity-100
           "
-        >
-          Confirm Order
-        </span>
+                  >
+                    Confirm Order
+                  </span>
 
-        <ArrowRight
-          size={15}
-          className="text-[#FBB6E6] shrink-0 transition-transform duration-300 group-hover:translate-x-1"
-        />
-      </span>
-    )}
-  </button>
-</div>
+                  <ArrowRight
+                    size={15}
+                    className="text-[#FBB6E6] shrink-0 transition-transform duration-300 group-hover:translate-x-1"
+                  />
+                </span>
+              )}
+            </button>
+          </div>
 
           <div className="flex items-center justify-center gap-2 text-[11px] text-gray-400">
             <ShieldCheck size={15} className="text-[#EA638C]" />
@@ -1077,7 +1052,7 @@ export default function CheckoutPage() {
             />
             <p className="text-xs text-gray-600">
               if you are unable to pay through the scanner just pay to bkash and
-              do send money:{" "}
+              do Send money:{" "}
               <strong className="font-mono text-[#3E442B]">01725101880</strong>
             </p>
           </div>
@@ -1092,44 +1067,56 @@ export default function CheckoutPage() {
             <div className="w-20 h-20 mx-auto bg-[#FBB6E6]/30 text-[#EA638C] rounded-full flex items-center justify-center">
               <CheckCircle2 size={42} />
             </div>
-            <div className="space-y-2">
-              <h3 className="text-2xl font-serif font-bold text-[#3E442B] italic uppercase">
-                Order Confirmed!
-              </h3>
-              <p className="text-xs leading-relaxed text-gray-500">
-                Thank you for your purchase. Your payment is marked as{" "}
-                <strong className="text-[#3E442B]">Verifying</strong> and will
-                be confirmed once your QR or bKash Send Money transaction is
-                checked.
-              </p>
-<p className="px-4 py-3 text-xs leading-relaxed font-semibold text-[#EA638C] bg-[#FBB6E6]/20 border border-[#EA638C]/35 rounded-2xl">
-  Please take an &ldquo;unpacking video&rdquo; to claim any refund; without a
-  proper unpacking video, no complaint will be granted.
-</p>
-
-            </div>
-
-            {/* Estimated Delivery Time Range Badge */}
             {(() => {
-              const cityText = (activeAddress?.city || "").toLowerCase();
-              const thanaText = (activeAddress?.thana || "").toLowerCase();
+  const displayName = (
+    placedOrderDetails?.customerName ||
+    customerName ||
+    session?.user?.name ||
+    ""
+  ).trim();
+  const orderNumber =
+    placedOrderDetails?.orderNumber ||
+    placedOrderDetails?.orderId ||
+    placedOrderDetails?._id ||
+    "";
 
-      {/* SUCCESS MODAL */}
-      {showSuccessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-          <div className="bg-white max-w-md w-full rounded-[2.5rem] p-8 text-center space-y-6 shadow-2xl border-4 border-[#EA638C] animate-in fade-in zoom-in duration-200">
-            <div className="w-20 h-20 mx-auto bg-[#FBB6E6]/30 text-[#EA638C] rounded-full flex items-center justify-center">
-              <CheckCircle2 size={42} />
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-2xl font-serif font-bold text-[#3E442B] italic uppercase">
-                Order Confirmed!
-              </h3>
-              <p className="text-xs leading-relaxed text-gray-500">
-                Thank you for your purchase. Your payment verification is in
-                progress and your order is being packed.
-              </p>
-            </div>
+  return (
+    <div className="space-y-2">
+      <h3 className="text-2xl font-serif font-bold text-[#3E442B] italic uppercase">
+        Order Confirmed!
+      </h3>
+
+      {orderNumber && (
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FBB6E6]/25 border border-[#EA638C]/30 text-[11px] font-semibold text-[#3E442B]">
+          <span>Order #</span>
+          <span className="font-mono font-bold text-[#EA638C]">
+            {orderNumber}
+          </span>
+        </div>
+      )}
+
+      <p className="text-xs leading-relaxed text-gray-500">
+        Thank you
+        {displayName ? (
+          <>
+            ,{" "}
+            <strong className="font-semibold text-[#3E442B]">
+              {displayName}
+            </strong>
+          </>
+        ) : null}{" "}
+        for your purchase. Your payment is marked as{" "}
+        <strong className="text-[#3E442B]">Verifying</strong> and will be
+        confirmed once your QR or bKash Send Money transaction is checked.
+      </p>
+
+      <p className="px-4 py-3 text-xs leading-relaxed font-semibold text-[#EA638C] bg-[#FBB6E6]/20 border border-[#EA638C]/35 rounded-2xl">
+        Please take an &ldquo;unpacking video&rdquo; to claim any refund;
+        without a proper unpacking video, no complaint will be granted.
+      </p>
+    </div>
+  );
+})()}
 
             {/* Estimated Delivery Time Range Badge */}
             {(() => {
