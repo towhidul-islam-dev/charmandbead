@@ -82,7 +82,8 @@ async function runMigration() {
   }
 
   await mongoose.connect(MONGODB_URI);
-  const collection = mongoose.connection.db.collection("products");
+console.log("Connected DB:", mongoose.connection.name, "| Host:", mongoose.connection.host);
+const collection = mongoose.connection.db.collection("products");
 
   const urlCache = new Map();
   const failures = [];

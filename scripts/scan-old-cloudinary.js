@@ -45,6 +45,7 @@ const isOldCloudinaryUrl = (url) => {
 
 async function runScan() {
   await mongoose.connect(MONGODB_URI);
+  console.log("Connected DB:", mongoose.connection.name, "| Host:", mongoose.connection.host);
   const collection = mongoose.connection.db.collection("products");
 
   const products = await collection
