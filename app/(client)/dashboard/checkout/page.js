@@ -75,6 +75,7 @@ const INSIDE_DHAKA_THANAS = [
   "Dakshinkhan",
 ];
 const DHAKA_SUBURBAN_THANAS = ["Dhamrai", "Keraniganj", "Nawabganj", "Dohar"];
+
 export default function CheckoutPage() {
   const { cart = [], deleteSelectedItems, clearCart } = useCart();
   const { data: session, status } = useSession();
@@ -106,6 +107,9 @@ export default function CheckoutPage() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [placedOrderDetails, setPlacedOrderDetails] = useState(null);
   const [showQrModal, setShowQrModal] = useState(false);
+
+  // bKash Copy State
+  const [copiedBkash, setCopiedBkash] = useState(false);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -264,6 +268,17 @@ export default function CheckoutPage() {
     setSettingDefaultId(null);
   };
 
+  const handleCopyBkash = async () => {
+    try {
+      await navigator.clipboard.writeText("01725101880");
+      setCopiedBkash(true);
+      toast.success("bKash number copied!");
+      setTimeout(() => setCopiedBkash(false), 2000);
+    } catch {
+      toast.error("Could not copy number");
+    }
+  };
+
   // Active User Address Object for Order Payload
   const activeAddress = useMemo(() => {
     return (
@@ -340,19 +355,19 @@ export default function CheckoutPage() {
     }
 
     if (!phone || !isValidBDPhone(phone)) {
-  toast.error(
-    "Valid BD phone number is required (e.g. 01725-101880, 01725101880, or +8801725101880)"
-  );
-  return;
-}
+      toast.error(
+        "Valid BD phone number is required (e.g. 01725-101880, 01725101880, or +8801725101880)",
+      );
+      return;
+    }
 
-// Check sender account/phone number
-if (!qrSenderPhone || !isValidBDPhone(qrSenderPhone)) {
-  toast.error(
-    "Valid sender account/phone number is required (e.g. 01725-101880 or 01725101880)"
-  );
-  return;
-}
+    // Check sender account/phone number
+    if (!qrSenderPhone || !isValidBDPhone(qrSenderPhone)) {
+      toast.error(
+        "Valid sender account/phone number is required (e.g. 01725-101880 or 01725101880)",
+      );
+      return;
+    }
     if (!qrTxnId.trim()) {
       toast.error("Transaction ID (TxnID) is required");
       return;
@@ -368,10 +383,10 @@ if (!qrSenderPhone || !isValidBDPhone(qrSenderPhone)) {
     try {
       const screenshotBase64 = await convertFileToBase64(paymentScreenshot);
       const userEmail = session?.user?.email || activeAddress?.email || "";
-const cleanedDeliveryPhone = sanitizeBDPhone(phone);
-const cleanedSenderPhone = sanitizeBDPhone(qrSenderPhone);
+      const cleanedDeliveryPhone = sanitizeBDPhone(phone);
+      const cleanedSenderPhone = sanitizeBDPhone(qrSenderPhone);
 
-const orderData = {
+      const orderData = {
         userId: session?.user?.id,
         email: userEmail,
         customerName: customerName.trim(),
@@ -698,29 +713,55 @@ const orderData = {
           </div>
 
           <div className="grid items-start grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* Clickable QR Code Display Area */}
-            <div
-              onClick={() => setShowQrModal(true)}
-              className="lg:col-span-6 bg-gradient-to-b from-[#FBB6E6]/20 via-white to-[#FBB6E6]/10 p-6 sm:p-8 rounded-[2.5rem] border-2 border-[#EA638C]/30 text-center flex flex-col items-center justify-center shadow-md cursor-pointer group hover:border-[#EA638C] transition-all"
-            >
-              <div className="relative p-4 sm:p-5 bg-white shadow-xl rounded-3xl border border-gray-200 mb-4 w-full max-w-[320px] sm:max-w-[360px] aspect-square flex items-center justify-center overflow-hidden">
-                <img
-                  src="/charmsqrcode.jpg"
-                  alt="Islami Bank Bangla QR"
-                  className="object-contain w-full h-full transition-transform duration-300 rounded-2xl group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-[#3E442B]/40 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-bold text-xs uppercase tracking-wider">
-                  <Maximize2 size={18} /> Click to Enlarge
+            {/* Clickable QR Code Display Area + bKash Fallback */}
+            <div className="space-y-4 lg:col-span-6">
+              <div
+                onClick={() => setShowQrModal(true)}
+                className="bg-gradient-to-b from-[#FBB6E6]/20 via-white to-[#FBB6E6]/10 p-6 sm:p-8 rounded-[2.5rem] border-2 border-[#EA638C]/30 text-center flex flex-col items-center justify-center shadow-md cursor-pointer group hover:border-[#EA638C] transition-all"
+              >
+                <div className="relative p-4 sm:p-5 bg-white shadow-xl rounded-3xl border border-gray-200 mb-4 w-full max-w-[320px] sm:max-w-[360px] aspect-square flex items-center justify-center overflow-hidden">
+                  <img
+                    src="/charmsqrcode.jpg"
+                    alt="Islami Bank Bangla QR"
+                    className="object-contain w-full h-full transition-transform duration-300 rounded-2xl group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-[#3E442B]/40 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-bold text-xs uppercase tracking-wider">
+                    <Maximize2 size={18} /> Click to Enlarge
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-center gap-2 text-xs font-black text-[#3E442B] uppercase tracking-wider bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm group-hover:border-[#EA638C] transition-colors">
+                  <Scan size={15} className="text-[#EA638C]" />
+                  <span>Scan to Pay • ৳{payableNow.toFixed(2)}</span>
+                </div>
+                <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-bold text-gray-500">
+                  <Sparkles size={13} className="text-[#EA638C]" />
+                  <span>bKash • Nagad • CellFin • Any Banking App</span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-center gap-2 text-xs font-black text-[#3E442B] uppercase tracking-wider bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm group-hover:border-[#EA638C] transition-colors">
-                <Scan size={15} className="text-[#EA638C]" />
-                <span>Scan to Pay • ৳{payableNow.toFixed(2)}</span>
-              </div>
-              <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-bold text-gray-500">
-                <Sparkles size={13} className="text-[#EA638C]" />
-                <span>bKash • Nagad • CellFin • Any Banking App</span>
+              {/* bKash Fallback Section */}
+              <div className="p-4 bg-[#FAFAFA] border-2 border-[#EA638C]/25 rounded-[2rem] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#EA638C]">
+                    <Smartphone size={13} /> bKash Send Money
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyBkash}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-white bg-[#3E442B] hover:bg-[#EA638C] rounded-lg transition-colors cursor-pointer"
+                  >
+                    {copiedBkash && <Check size={12} />}
+                    <span>{copiedBkash ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+                <p className="text-xs text-gray-600">
+                  if you are unable to pay through the scanner just pay to bkash
+                  and do send money
+                </p>
+                <p className="font-mono text-sm font-bold text-[#3E442B]">
+                  01725101880
+                </p>
               </div>
             </div>
 
@@ -740,7 +781,7 @@ const orderData = {
                 </p>
                 {paymentMethod === "COD" && (
                   <p className="text-[11px] font-bold text-[#3E442B]/80 pt-1 border-t border-gray-200/60">
-                    • Remaining ৳{dueOnDelivery.toLocaleString()} payable as
+                    - Remaining ৳{dueOnDelivery.toLocaleString()} payable as
                     Cash on Delivery.
                   </p>
                 )}
@@ -819,20 +860,16 @@ const orderData = {
                       />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-bold text-[#3E442B] truncate">
-                          {paymentScreenshot?.name || "Payment_Proof.jpg"}
-                        </p>
-                        <p className="text-[10px] text-gray-400 font-medium">
-                          {(paymentScreenshot?.size / (1024 * 1024)).toFixed(2)}{" "}
-                          MB
+                          {paymentScreenshot?.name || "Screenshot uploaded"}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={removeScreenshot}
-                        className="p-2 text-gray-400 transition-colors cursor-pointer hover:text-red-500 hover:bg-red-50 rounded-xl shrink-0"
-                        title="Remove Screenshot"
+                        className="p-2 text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
+                        aria-label="Remove screenshot"
                       >
-                        <X size={18} />
+                        <X size={16} />
                       </button>
                     </div>
                   )}
@@ -843,219 +880,216 @@ const orderData = {
         </section>
       </div>
 
-      {/* SIDEBAR: SUMMARY */}
-      <div className="h-auto lg:sticky lg:top-6">
-        <div className="bg-[#3E442B] border-t-8 border-[#EA638C] rounded-[3rem] p-6 md:p-8 shadow-2xl w-full overflow-hidden">
-          <h2 className="mb-6 font-serif text-xl italic font-bold text-white uppercase">
-            Checkout Summary
-          </h2>
-          <div className="mb-8 space-y-4">
-            <div className="flex justify-between items-center gap-2 text-[9px] font-black text-white/40 uppercase tracking-widest">
-              <span>Merchandise</span>
-              <span className="font-serif text-xs italic text-white">
+      {/* ORDER SUMMARY & CHECKOUT BUTTON */}
+      <aside className="space-y-6 lg:col-span-1">
+        <div className="sticky top-6 p-6 sm:p-8 bg-white border-2 border-gray-100 rounded-[2.5rem] shadow-sm space-y-6">
+          <h3 className="text-xl font-bold font-serif text-[#3E442B] uppercase italic">
+            Order Summary
+          </h3>
+
+          <div className="space-y-3 text-sm">
+            <div className="flex justify-between text-gray-500">
+              <span>Subtotal</span>
+              <span className="font-bold text-[#3E442B]">
                 ৳{subtotal.toLocaleString()}
               </span>
             </div>
-
             {totalSavings > 0 && (
-              <div className="flex justify-between items-center gap-2 text-[9px] font-black text-[#FBB6E6] uppercase tracking-widest bg-[#EA638C]/20 p-3 rounded-xl border border-[#EA638C]/30 animate-pulse">
-                <span className="flex items-center gap-1.5">
-                  <BadgePercent size={12} /> Wholesale Savings
+              <div className="flex justify-between text-emerald-600">
+                <span className="inline-flex items-center gap-1">
+                  <BadgePercent size={15} /> Savings
                 </span>
-                <span className="font-serif text-[11px] italic">
-                  - ৳{totalSavings.toLocaleString()}
+                <span className="font-bold">
+                  -৳{totalSavings.toLocaleString()}
                 </span>
               </div>
             )}
-
-            <div className="flex justify-between items-center gap-2 text-[9px] font-black text-white/40 uppercase tracking-widest">
-              <span className="flex items-center gap-2">
-                <Truck size={12} className="text-[#FBB6E6]" /> Logistics
+            <div className="flex justify-between text-gray-500">
+              <span>Delivery Charge</span>
+              <span className="font-bold text-[#3E442B]">
+                ৳{shippingCharge.toLocaleString()}
               </span>
-              <span className="font-serif text-xs italic text-white">
-                ৳{shippingCharge}
+            </div>
+            <div className="flex justify-between text-gray-500">
+              <span>Gateway Fee (1.5%)</span>
+              <span className="font-bold text-[#3E442B]">
+                ৳{mobileBankingFee.toFixed(2)}
               </span>
             </div>
 
-            <div className="flex justify-between items-center gap-2 text-[9px] font-black text-white/30 uppercase tracking-widest bg-white/5 p-3 rounded-xl border border-white/10">
-              <span className="flex items-center gap-1.5">
-                <Info size={12} /> Gateway Fee
-              </span>
-              <span className="text-white/60 font-serif text-[11px] italic">
-                ৳
-                {mobileBankingFee.toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                })}
-              </span>
+            <div className="pt-3 border-t border-gray-100 flex justify-between text-base font-bold text-[#3E442B]">
+              <span>Payable Now</span>
+              <span className="text-[#EA638C]">৳{payableNow.toFixed(2)}</span>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-5 text-lg border-t border-dashed border-white/10">
-              <span className="font-black text-white/30 uppercase text-[8px] tracking-[0.2em]">
-                Final Invoice
-              </span>
-              <span className="font-serif text-lg italic font-bold text-white md:text-xl">
-                ৳
-                {(finalTotal + mobileBankingFee).toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                })}
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-[2rem] p-5 md:p-6 mb-8 bg-white/5 border border-white/10">
-            <div className="flex flex-col mb-1">
-              <span className="text-[8px] font-black uppercase text-[#FBB6E6] tracking-[0.3em] mb-1">
-                Advance Payable
-              </span>
-              <span className="font-serif text-xl italic font-bold text-white md:text-2xl">
-                ৳
-                {payableNow.toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                })}
-              </span>
-            </div>
             {paymentMethod === "COD" && (
-              <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-white/5">
-                <span className="text-[8px] font-black uppercase text-white/20 tracking-widest">
-                  Due at Doorstep
-                </span>
-                <span className="font-serif text-xs italic font-bold text-white/60">
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>Due on Delivery</span>
+                <span className="font-bold text-[#3E442B]">
                   ৳{dueOnDelivery.toLocaleString()}
                 </span>
               </div>
             )}
           </div>
 
-          <button
-            onClick={handlePlaceOrder}
-            disabled={loading || checkoutItems.length === 0}
-            className="w-full bg-[#EA638C] hover:bg-[#ea638c]/90 text-white p-2 pr-6 md:pr-8 rounded-full font-black uppercase tracking-[0.1em] text-[9px] md:text-[10px] transition-all flex items-center justify-between group disabled:bg-white/10 shadow-xl active:scale-95 cursor-pointer"
-          >
-            <div className="bg-white p-3 rounded-full text-[#EA638C] shadow-lg">
-              {loading ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <ShieldCheck size={16} />
-              )}
-            </div>
-            <span className="flex-1 font-black text-center">
-              {loading ? "SUBMITTING..." : "PLACE ORDER"}
-            </span>
-          </button>
-        </div>
-      </div>
+<div className="relative group">
+  <div
+    aria-hidden="true"
+    className="
+      pointer-events-none absolute inset-x-2 -bottom-1 h-4 rounded-full
+      bg-gradient-to-r from-[#EA638C] via-[#FBB6E6] to-[#3E442B]
+      opacity-20 blur-md transition-opacity duration-300
+      group-hover:opacity-55
+    "
+  />
+  <button
+    type="button"
+    disabled={loading}
+    onClick={handlePlaceOrder}
+    className="
+      relative w-full overflow-hidden rounded-2xl px-4 py-3.5
+      bg-gradient-to-r from-[#3E442B] via-[#4c5436] to-[#3E442B]
+      text-white font-semibold tracking-wide
+      border border-[#FBB6E6]/30
+      shadow-[0_8px_20px_-6px_rgba(62,68,43,0.45)]
+      transition-all duration-300 ease-out
+      hover:-translate-y-0.5 hover:border-[#FBB6E6]/70
+      hover:shadow-[0_12px_24px_-6px_rgba(234,99,140,0.4)]
+      active:translate-y-0 active:scale-[0.99]
+      disabled:opacity-60 disabled:pointer-events-none
+      cursor-pointer
+    "
+  >
+    <span
+      aria-hidden="true"
+      className="
+        z-0 pointer-events-none absolute inset-y-0 -left-full w-1/2
+        -skew-x-12 bg-gradient-to-r from-transparent via-[#FBB6E6]/25 to-transparent
+        transition-all duration-700 ease-out
+        group-hover:left-[140%]
+      "
+    />
+    {loading ? (
+      <span className="relative z-10 flex items-center justify-center gap-2 text-[11px] uppercase tracking-wider whitespace-nowrap">
+        <Loader2 className="animate-spin text-[#FBB6E6] shrink-0" size={16} />
+        <span>Placing Order...</span>
+      </span>
+    ) : (
+      <span className="relative z-10 flex items-center justify-center gap-2">
+        <Sparkles
+          size={14}
+          className="text-[#FBB6E6] shrink-0 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
+        />
 
-      {/* QR ZOOM POP-UP MODAL */}
+        {/* Amount: visible normally, hidden on hover */}
+        <span
+          className="
+            max-w-[140px] opacity-100
+            rounded-lg bg-[#EA638C] px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold text-white whitespace-nowrap
+            transition-all duration-300 ease-out
+            group-hover:max-w-0 group-hover:px-0 group-hover:opacity-0 group-hover:overflow-hidden
+          "
+        >
+          ৳{payableNow.toFixed(2)}
+        </span>
+
+        {/* Confirm Order: hidden normally, appears on hover */}
+        <span
+          className="
+            max-w-0 opacity-0 overflow-hidden
+            text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-white whitespace-nowrap
+            transition-all duration-300 ease-out
+            group-hover:max-w-[200px] group-hover:opacity-100
+          "
+        >
+          Confirm Order
+        </span>
+
+        <ArrowRight
+          size={15}
+          className="text-[#FBB6E6] shrink-0 transition-transform duration-300 group-hover:translate-x-1"
+        />
+      </span>
+    )}
+  </button>
+</div>
+
+          <div className="flex items-center justify-center gap-2 text-[11px] text-gray-400">
+            <ShieldCheck size={15} className="text-[#EA638C]" />
+            <span>Manual QR &amp; bKash Verification</span>
+          </div>
+        </div>
+      </aside>
+
+      {/* QR ENLARGE MODAL */}
       {showQrModal && (
         <div
           onClick={() => setShowQrModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full max-w-sm sm:max-w-md max-h-[90vh] overflow-y-auto rounded-[2rem] sm:rounded-[2.5rem] p-4 sm:p-6 text-center shadow-2xl border-4 border-[#EA638C] relative space-y-3 sm:space-y-4"
+            className="relative w-full max-w-md p-6 bg-white rounded-[2rem] shadow-2xl space-y-4 text-center"
           >
             <button
+              type="button"
               onClick={() => setShowQrModal(false)}
-              className="absolute top-3 right-3 sm:top-4 sm:right-4 p-1.5 text-gray-400 hover:text-[#EA638C] hover:bg-[#FBB6E6]/20 rounded-full transition-all cursor-pointer"
+              className="absolute top-4 right-4 p-2 text-gray-500 hover:text-[#3E442B] cursor-pointer"
+              aria-label="Close QR modal"
             >
               <X size={20} />
             </button>
-
-            <div className="pt-1 space-y-1">
-              <h3 className="text-lg sm:text-xl font-serif font-bold text-[#3E442B] italic uppercase flex items-center justify-center gap-2">
-                <QrCode className="text-[#EA638C]" size={20} />
-                <span>Islami Bank Bangla QR</span>
-              </h3>
-              <p className="text-[11px] sm:text-xs font-semibold text-gray-500">
-                Scan with bKash, Nagad, CellFin, or any Banking App
-              </p>
-            </div>
-
-            <div className="relative flex items-center justify-center p-2 bg-white border border-gray-200 aspect-square rounded-2xl">
-              <img
-                src="/charmsqrcode.jpg"
-                alt="Islami Bank Bangla QR Large"
-                className="object-contain w-full h-full rounded-xl"
-              />
-            </div>
-
-            <button
-              onClick={() => setShowQrModal(false)}
-              className="w-full py-3 bg-[#3E442B] text-white font-black text-xs uppercase tracking-wider rounded-2xl"
-            >
-              Close
-            </button>
+            <h3 className="text-lg font-bold font-serif text-[#3E442B] uppercase">
+              Islami Bank Bangla QR
+            </h3>
+            <img
+              src="/charmsqrcode.jpg"
+              alt="Enlarged Bangla QR"
+              className="object-contain w-full max-h-[360px] mx-auto rounded-2xl"
+            />
+            <p className="text-xs text-gray-600">
+              if you are unable to pay through the scanner just pay to bkash and
+              do send money:{" "}
+              <strong className="font-mono text-[#3E442B]">01725101880</strong>
+            </p>
           </div>
         </div>
       )}
 
-      {/* SUCCESS MODAL */}
-      {showSuccessModal && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-    <div className="bg-white max-w-md w-full rounded-[2.5rem] p-8 text-center space-y-6 shadow-2xl border-4 border-[#EA638C] animate-in fade-in zoom-in duration-200">
-      <div className="w-20 h-20 mx-auto bg-[#FBB6E6]/30 text-[#EA638C] rounded-full flex items-center justify-center">
-        <CheckCircle2 size={42} />
-      </div>
-      <div className="space-y-2">
-        <h3 className="text-2xl font-serif font-bold text-[#3E442B] italic uppercase">
-          Order Confirmed!
-        </h3>
-        <p className="text-xs leading-relaxed text-gray-500">
-          Thank you for your purchase. Your payment verification is in
-          progress and your order is being packed.
-        </p>
-      </div>
-
-      {/* Estimated Delivery Time Range Badge */}
-      {(() => {
-        const cityText = (activeAddress?.city || "").toLowerCase();
-        const thanaText = (activeAddress?.thana || "").toLowerCase();
-
-        const isSuburban = DHAKA_SUBURBAN_THANAS?.some(
-          (t) => cityText.includes(t.toLowerCase()) || thanaText.includes(t.toLowerCase())
-        );
-
-        const isInsideDhakaOrSavar = 
-          !isSuburban && (
-            cityText.includes("dhaka") || 
-            cityText.includes("savar") ||
-            thanaText.includes("savar") ||
-            INSIDE_DHAKA_THANAS?.some((t) => thanaText === t.toLowerCase() || cityText.includes(t.toLowerCase()))
-          );
-
-        // Inside Dhaka/Savar: 3 to 5 days | Outer Districts & Suburban: 4 to 6 days
-        const minDays = isInsideDhakaOrSavar ? 3 : 4;
-        const maxDays = isInsideDhakaOrSavar ? 5 : 6;
-
-        const startDate = new Date();
-        startDate.setDate(startDate.getDate() + minDays);
-
-        const endDate = new Date();
-        endDate.setDate(endDate.getDate() + maxDays);
-
-        const formattedStart = startDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-        const formattedEnd = endDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-
-        return (
-          <div className="p-4 rounded-2xl bg-[#FBB6E6]/20 border border-[#FBB6E6] text-[#3E442B] text-xs flex flex-col items-center justify-center gap-1">
-            <span className="font-bold uppercase tracking-wider text-[10px] text-[#EA638C]">Estimated Delivery</span>
-            <span className="font-semibold">
-              Expected between <strong>{formattedStart}</strong> and <strong>{formattedEnd}</strong> ({minDays}–{maxDays} days)
-            </span>
+      {/* ORDER SUCCESS MODAL */}
+      {showSuccessModal && placedOrderDetails && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+          <div className="w-full max-w-md p-8 bg-white rounded-[2.5rem] shadow-2xl text-center space-y-5">
+            <CheckCircle2 className="mx-auto text-emerald-500" size={52} />
+            <h3 className="text-2xl font-bold font-serif text-[#3E442B]">
+              Order Placed!
+            </h3>
+            <p className="text-sm text-gray-500">
+              Your payment is marked as <strong>Verifying</strong>. We will
+              confirm once your QR or bKash Send Money transaction is checked.
+            </p>
+            <div className="flex flex-col gap-3 pt-2">
+              <Link
+                href="/dashboard/orders"
+                className="w-full py-3 rounded-2xl bg-[#3E442B] hover:bg-[#EA638C] text-white font-bold text-sm transition-colors"
+              >
+                View My Orders
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSuccessModal(false);
+                  if (typeof clearCart === "function") clearCart();
+                  router.push("/");
+                }}
+                className="w-full py-3 rounded-2xl border border-gray-200 text-sm font-bold text-[#3E442B] cursor-pointer"
+              >
+                Continue Shopping
+              </button>
+            </div>
           </div>
-        );
-      })()}
-
-      <button
-        onClick={() => router.push("/dashboard/orders")}
-        className="w-full py-4 bg-[#3E442B] hover:bg-[#EA638C] text-white rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-      >
-        <span>View My Orders</span> <ArrowRight size={16} />
-      </button>
-    </div>
-  </div>
-)}
+        </div>
+      )}
     </div>
   );
 }
