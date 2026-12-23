@@ -183,45 +183,56 @@ export default function CartPage({ initialItems = [], isAdminPreview = false, us
     if (selectedItems.length === 0 || isPending) return;
     setIsPending(true); 
     try {
-      const itemsToPurchase = cart
-        .filter((item) => selectedItems.includes(item.uniqueKey))
-        .map((item) => {
-          const img = item.imageUrl || item.image || item.variant?.image || null;
-          
-          const resolvedVariantId = 
-            item.variantId || 
-            item.variant?._id || 
-            item.variant?.variantId || 
-            item._id || 
-            null;
+const itemsToPurchase = cart
+  .filter((item) => selectedItems.includes(item.uniqueKey))
+  .map((item) => {
+    const img = item.imageUrl || item.image || item.variant?.image || null;
 
-          const itemPrice = Number(item.price) || 0;
-          const resolvedBasePrice = Number(item.basePrice) || itemPrice;
-          const pId = item.productId || item._id;
-          const vId = resolvedVariantId || `${item.color || ""}-${item.size || ""}` || "std";
-          const resolvedUniqueKey = item.uniqueKey || `${pId}-${vId}`;
+    // 1. Do NOT fall back to item._id (which can be the parent product ID)
+    const resolvedVariantId =
+      item.variantId ||
+      item.variant?._id ||
+      item.variant?.variantId ||
+      null;
 
-          return {
-            ...item,
-            productId: pId,
-            variantId: resolvedVariantId,
-            uniqueKey: resolvedUniqueKey,
-            quantity: Number(item.quantity) || 1,
-            price: itemPrice,
-            basePrice: resolvedBasePrice,
-            note: item.note || "", // Passes customer item note forward to checkout
-            variantImage: img,
-            image: img,
-            variant: {
-              ...(typeof item.variant === "object" ? item.variant : {}),
-              _id: resolvedVariantId,
-              variantId: resolvedVariantId,
-              name: typeof item.variant === "string" ? item.variant : (item.variant?.name || item.color || "Default"),
-              size: item.size || item.variant?.size || "N/A",
-              image: img,
-            }
-          };
-        });
+    const itemPrice = Number(item.price) || 0;
+    const resolvedBasePrice = Number(item.basePrice) || itemPrice;
+    const pId = item.productId || item._id;
+    const vId = resolvedVariantId || `${item.color || ""}-${item.size || ""}` || "std";
+    const resolvedUniqueKey = item.uniqueKey || `${pId}-${vId}`;
+    const resolvedSku = item.sku || item.variant?.sku || "";
+    const resolvedColor = item.color || item.variant?.color || "";
+    const resolvedSize = item.size || item.variant?.size || "N/A";
+
+    return {
+      ...item,
+      productId: pId,
+      variantId: resolvedVariantId,
+      sku: resolvedSku,
+      color: resolvedColor,
+      size: resolvedSize,
+      uniqueKey: resolvedUniqueKey,
+      quantity: Number(item.quantity) || 1,
+      price: itemPrice,
+      basePrice: resolvedBasePrice,
+      note: item.note || "",
+      variantImage: img,
+      image: img,
+      variant: {
+        ...(typeof item.variant === "object" ? item.variant : {}),
+        _id: resolvedVariantId,
+        variantId: resolvedVariantId,
+        name:
+          typeof item.variant === "string"
+            ? item.variant
+            : item.variant?.name || resolvedColor || "Default",
+        color: resolvedColor,
+        size: resolvedSize,
+        sku: resolvedSku,
+        image: img,
+      },
+    };
+  });
 
       localStorage.setItem("checkoutItems", JSON.stringify(itemsToPurchase));
       localStorage.setItem("purchasedKeys", JSON.stringify(selectedItems));

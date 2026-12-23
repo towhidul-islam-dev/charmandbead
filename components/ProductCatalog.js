@@ -96,7 +96,7 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [] 
         const timer = setTimeout(async () => {
             let apiResults = [];
             
-            // 1. Try fetching global matches from database across all pages
+            // Try fetching global matches from database across all pages
             try {
                 const res = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`);
                 if (res.ok) {
@@ -106,7 +106,7 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [] 
                 // Ignore API failure and fallback to local search
             }
 
-            // 2. If API returns results, use them; otherwise, fallback to filtering client-side products
+            // If API returns results, use them; otherwise, fallback to filtering client-side products
             if (apiResults && apiResults.length > 0) {
                 setLiveSuggestions(apiResults);
             } else {
@@ -266,8 +266,8 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [] 
         <div className="min-h-screen px-3 py-6 mx-auto max-w-7xl sm:px-4 sm:py-8 md:py-12">
             <Toaster position="bottom-center" />
 
-            {/* Sticky Search & Filter Bar */}
-            <div className="sticky z-20 pt-2 mb-8 sm:mb-12 top-20 sm:top-28">
+            {/* STICKY SEARCH BAR: Anchors precisely underneath the fixed navbar (top-16 / md:top-20) */}
+            <div className="sticky top-16 md:top-20 z-40 py-3 mb-8 sm:mb-12 bg-white/95 backdrop-blur-md transition-all">
                 <div className="flex flex-col items-stretch max-w-4xl gap-2 p-2 mx-auto sm:flex-row bg-white/95 backdrop-blur-md border border-gray-100 shadow-xl rounded-2xl sm:rounded-3xl">
                     
                     {/* Search Input Container */}
