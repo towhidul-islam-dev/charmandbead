@@ -1057,24 +1057,96 @@ export default function CheckoutPage() {
       )}
 
       {/* ORDER SUCCESS MODAL */}
-      {showSuccessModal && placedOrderDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-          <div className="w-full max-w-md p-8 bg-white rounded-[2.5rem] shadow-2xl text-center space-y-5">
-            <CheckCircle2 className="mx-auto text-emerald-500" size={52} />
-            <h3 className="text-2xl font-bold font-serif text-[#3E442B]">
-              Order Placed!
-            </h3>
-            <p className="text-sm text-gray-500">
-              Your payment is marked as <strong>Verifying</strong>. We will
-              confirm once your QR or bKash Send Money transaction is checked.
-            </p>
-            <div className="flex flex-col gap-3 pt-2">
-              <Link
-                href="/dashboard/orders"
-                className="w-full py-3 rounded-2xl bg-[#3E442B] hover:bg-[#EA638C] text-white font-bold text-sm transition-colors"
+      {/* SUCCESS MODAL */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+          <div className="bg-white max-w-md w-full rounded-[2.5rem] p-8 text-center space-y-6 shadow-2xl border-4 border-[#EA638C] animate-in fade-in zoom-in duration-200">
+            <div className="w-20 h-20 mx-auto bg-[#FBB6E6]/30 text-[#EA638C] rounded-full flex items-center justify-center">
+              <CheckCircle2 size={42} />
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-2xl font-serif font-bold text-[#3E442B] italic uppercase">
+                Order Confirmed!
+              </h3>
+              <p className="text-xs leading-relaxed text-gray-500">
+                Thank you for your purchase. Your payment is marked as{" "}
+                <strong className="text-[#3E442B]">Verifying</strong> and will
+                be confirmed once your QR or bKash Send Money transaction is
+                checked.
+              </p>
+<p className="px-4 py-3 text-xs leading-relaxed font-semibold text-[#EA638C] bg-[#FBB6E6]/20 border border-[#EA638C]/35 rounded-2xl">
+  Please take an &ldquo;unpacking video&rdquo; to claim any refund; without a
+  proper unpacking video, no complaint will be granted.
+</p>
+
+            </div>
+
+            {/* Estimated Delivery Time Range Badge */}
+            {(() => {
+              const cityText = (activeAddress?.city || "").toLowerCase();
+              const thanaText = (activeAddress?.thana || "").toLowerCase();
+
+              const isSuburban = DHAKA_SUBURBAN_THANAS?.some(
+                (t) =>
+                  cityText.includes(t.toLowerCase()) ||
+                  thanaText.includes(t.toLowerCase()),
+              );
+
+              const isInsideDhakaOrSavar =
+                !isSuburban &&
+                (cityText.includes("dhaka") ||
+                  cityText.includes("savar") ||
+                  thanaText.includes("savar") ||
+                  INSIDE_DHAKA_THANAS?.some(
+                    (t) =>
+                      thanaText === t.toLowerCase() ||
+                      cityText.includes(t.toLowerCase()),
+                  ));
+
+              // Inside Dhaka/Savar: 3 to 5 days | Outer Districts & Suburban: 4 to 6 days
+              const minDays = isInsideDhakaOrSavar ? 3 : 4;
+              const maxDays = isInsideDhakaOrSavar ? 5 : 6;
+
+              const startDate = new Date();
+              startDate.setDate(startDate.getDate() + minDays);
+
+              const endDate = new Date();
+              endDate.setDate(endDate.getDate() + maxDays);
+
+              const formattedStart = startDate.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+              });
+              const formattedEnd = endDate.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+              });
+
+              return (
+                <div className="p-4 rounded-2xl bg-[#FBB6E6]/20 border border-[#FBB6E6] text-[#3E442B] text-xs flex flex-col items-center justify-center gap-1">
+                  <span className="font-bold uppercase tracking-wider text-[10px] text-[#EA638C]">
+                    Estimated Delivery
+                  </span>
+                  <span className="font-semibold">
+                    Expected between <strong>{formattedStart}</strong> and{" "}
+                    <strong>{formattedEnd}</strong> ({minDays}–{maxDays} days)
+                  </span>
+                </div>
+              );
+            })()}
+
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSuccessModal(false);
+                  router.push("/dashboard/orders");
+                }}
+                className="w-full py-4 bg-[#3E442B] hover:bg-[#EA638C] text-white rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
               >
-                View My Orders
-              </Link>
+                <span>View My Orders</span> <ArrowRight size={16} />
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -1082,7 +1154,7 @@ export default function CheckoutPage() {
                   if (typeof clearCart === "function") clearCart();
                   router.push("/");
                 }}
-                className="w-full py-3 rounded-2xl border border-gray-200 text-sm font-bold text-[#3E442B] cursor-pointer"
+                className="w-full py-3 rounded-2xl border border-gray-200 text-xs font-bold uppercase tracking-wider text-[#3E442B] hover:border-[#EA638C] transition-colors cursor-pointer"
               >
                 Continue Shopping
               </button>
