@@ -1080,49 +1080,6 @@ export default function CheckoutPage() {
     placedOrderDetails?._id ||
     "";
 
-  return (
-    <div className="space-y-2">
-      <h3 className="text-2xl font-serif font-bold text-[#3E442B] italic uppercase">
-        Order Confirmed!
-      </h3>
-
-      {orderNumber && (
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FBB6E6]/25 border border-[#EA638C]/30 text-[11px] font-semibold text-[#3E442B]">
-          <span>Order #</span>
-          <span className="font-mono font-bold text-[#EA638C]">
-            {orderNumber}
-          </span>
-        </div>
-      )}
-
-      <p className="text-xs leading-relaxed text-gray-500">
-        Thank you
-        {displayName ? (
-          <>
-            ,{" "}
-            <strong className="font-semibold text-[#3E442B]">
-              {displayName}
-            </strong>
-          </>
-        ) : null}{" "}
-        for your purchase. Your payment is marked as{" "}
-        <strong className="text-[#3E442B]">Verifying</strong> and will be
-        confirmed once your QR or bKash Send Money transaction is checked.
-      </p>
-
-      <p className="px-4 py-3 text-xs leading-relaxed font-semibold text-[#EA638C] bg-[#FBB6E6]/20 border border-[#EA638C]/35 rounded-2xl">
-        Please take an &ldquo;unpacking video&rdquo; to claim any refund;
-        without a proper unpacking video, no complaint will be granted.
-      </p>
-    </div>
-  );
-})()}
-
-            {/* Estimated Delivery Time Range Badge */}
-            {(() => {
-              const cityText = (activeAddress?.city || "").toLowerCase();
-              const thanaText = (activeAddress?.thana || "").toLowerCase();
-
               const isSuburban = DHAKA_SUBURBAN_THANAS?.some(
                 (t) =>
                   cityText.includes(t.toLowerCase()) ||
