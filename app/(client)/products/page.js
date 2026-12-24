@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import Category from '@/models/Category'; 
 import mongodb from '@/lib/mongodb';
 import Link from 'next/link';
+import { getPinnedProducts } from '@/actions/productActions';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,11 +65,62 @@ async function ProductDataWrapper({ categorySlug, searchQuery, page, limit }) {
         if (foundCategory) filterId = foundCategory._id.toString();
     }
 
+    const showPinnedSection = !categorySlug && !searchQuery && page === 1;
+
     // 👈 Note: Ensure getProducts function supports accepting searchQuery!
     // (If getProducts accepts searchQuery as a param, update the arguments below accordingly)
-    const { products: rawProducts, success, totalCount } = await getProducts(false, filterId, page, limit, searchQuery);
-    
-    if (!success || !rawProducts || rawProducts.length === 0) {
+    const [{ products: rawProducts, success, totalCount }, pinnedRes] = await Promise.all([
+        getProducts(false, filterId, page, limit, searchQuery),
+        showPinnedSection ? getPinnedProducts(5) : Promise.resolve({ success: false, products: [] }),
+    ]);
+
+    const sanitizeProducts = (rawList = []) =>
+        JSON.parse(JSON.stringify(rawList)).map(p => {
+            const ensureHttps = (url) => {
+                if (!url || typeof url !== 'string') return '';
+                if (url.startsWith('http://')) {
+                    return url.replace('http://', 'https://');
+                }
+                return url;
+            };
+
+            const matchedCat = allCategories.find(c => String(c._id) === String(p.category));
+            const matchedSub = matchedCat?.subCategories?.find(s => String(s._id) === String(p.subCategory));
+            
+            const mainImage = ensureHttps(p.imageUrl || p.image || '');
+            const sanitizedGallery = Array.isArray(p.gallery) 
+                ? p.gallery.map(img => ensureHttps(img)).filter(Boolean)
+                : [];
+                
+            const sanitizedVariants = Array.isArray(p.variants)
+                ? p.variants.map(v => ({
+                    ...v,
+                    imageUrl: ensureHttps(v.imageUrl || v.image || '')
+                }))
+                : [];
+
+            return {
+                ...p,
+                imageUrl: mainImage,
+                gallery: sanitizedGallery,
+                variants: sanitizedVariants,
+                categoryName: p.categoryName || matchedCat?.name || "Collection",
+                subCategoryName: p.subCategoryName || matchedSub?.name || ""
+            };
+        });
+
+    const pinnedProducts =
+        showPinnedSection && pinnedRes?.success && Array.isArray(pinnedRes.products)
+            ? sanitizeProducts(pinnedRes.products).slice(0, 5)
+            : [];
+
+    const pinnedIds = new Set(pinnedProducts.map(p => String(p._id)));
+
+    const products = success && Array.isArray(rawProducts)
+        ? sanitizeProducts(rawProducts).filter(p => !pinnedIds.has(String(p._id)))
+        : [];
+
+    if (pinnedProducts.length === 0 && (!success || products.length === 0)) {
         return (
             <div className="py-24 text-center bg-white border border-dashed border-[#FBB6E6]/40 rounded-[3rem]">
                 <Sparkles size={24} className="mx-auto mb-4 text-[#EA638C]/20" />
@@ -78,40 +130,6 @@ async function ProductDataWrapper({ categorySlug, searchQuery, page, limit }) {
             </div>
         );
     }
-
-    const products = JSON.parse(JSON.stringify(rawProducts)).map(p => {
-        const ensureHttps = (url) => {
-            if (!url || typeof url !== 'string') return '';
-            if (url.startsWith('http://')) {
-                return url.replace('http://', 'https://');
-            }
-            return url;
-        };
-
-        const matchedCat = allCategories.find(c => String(c._id) === String(p.category));
-        const matchedSub = matchedCat?.subCategories?.find(s => String(s._id) === String(p.subCategory));
-        
-        const mainImage = ensureHttps(p.imageUrl || p.image || '');
-        const sanitizedGallery = Array.isArray(p.gallery) 
-            ? p.gallery.map(img => ensureHttps(img)).filter(Boolean)
-            : [];
-            
-        const sanitizedVariants = Array.isArray(p.variants)
-            ? p.variants.map(v => ({
-                ...v,
-                imageUrl: ensureHttps(v.imageUrl || v.image || '')
-            }))
-            : [];
-
-        return {
-            ...p,
-            imageUrl: mainImage,
-            gallery: sanitizedGallery,
-            variants: sanitizedVariants,
-            categoryName: p.categoryName || matchedCat?.name || "Collection",
-            subCategoryName: p.subCategoryName || matchedSub?.name || ""
-        };
-    });
 
     const totalPages = Math.ceil(totalCount / limit);
 
@@ -139,7 +157,7 @@ async function ProductDataWrapper({ categorySlug, searchQuery, page, limit }) {
 
     return (
         <>
-            <ProductCatalog key={`catalog-page-${page}`} initialProducts={products} />
+            <ProductCatalog key={`catalog-page-${page}`} initialProducts={products} pinnedProducts={pinnedProducts} />
             
             {totalPages > 1 && (
                 <div className="flex flex-col items-center justify-center gap-8 mt-24 mb-10">

@@ -11,6 +11,7 @@ import {
     SparklesIcon,
     PhotoIcon
 } from "@heroicons/react/24/outline";
+import { Pin } from 'lucide-react';
 import { Toaster } from "react-hot-toast";
 
 // Helper function to highlight matching search characters
@@ -32,7 +33,7 @@ const highlightMatch = (text, query) => {
     );
 };
 
-export default function ProductCatalog({ initialProducts = [], allProducts = [] }) {
+export default function ProductCatalog({ initialProducts = [], allProducts = [], pinnedProducts = [] }) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const inputRef = useRef(null);
@@ -258,6 +259,13 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [] 
         });
     }, [initialProducts, selectedSubCategory]);
 
+    const showPinnedStrip =
+        !searchQuery.trim() &&
+        selectedCategory === 'All' &&
+        selectedSubCategory === 'All' &&
+        Array.isArray(pinnedProducts) &&
+        pinnedProducts.length > 0;
+
     // Responsive Brand Styles
     const inputClass = "w-full appearance-none bg-gray-50 border border-transparent hover:border-gray-200 text-[#3E442B] px-3.5 py-3 sm:px-4 sm:py-3.5 pr-9 text-[10px] font-black uppercase tracking-widest outline-none cursor-pointer transition-all focus:bg-white focus:border-[#EA638C]/30 rounded-xl sm:rounded-2xl";
     const subInputClass = "w-full appearance-none bg-[#FBB6E6]/20 border border-transparent hover:border-[#EA638C]/30 text-[#EA638C] px-3.5 py-3 sm:px-4 sm:py-3.5 pr-9 text-[10px] font-black uppercase tracking-widest outline-none cursor-pointer transition-all rounded-xl sm:rounded-2xl";
@@ -427,6 +435,27 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [] 
                     </div>
                 </div>
             </div>
+
+            {showPinnedStrip && (
+                <section className="mb-8 sm:mb-10 p-4 sm:p-5 rounded-2xl sm:rounded-[2rem] bg-[#FBB6E6]/15 border border-[#EA638C]/25">
+                    <div className="flex items-center justify-between gap-2 mb-4 px-1">
+                        <div className="flex items-center gap-2 text-[#3E442B]">
+                            <Pin size={15} className="text-[#EA638C]" />
+                            <h2 className="text-xs sm:text-sm italic font-black uppercase tracking-wider">
+                                Pinned <span className="text-[#EA638C] not-italic">Favorites</span>
+                            </h2>
+                        </div>
+                        <span className="text-[9px] font-black uppercase tracking-widest text-[#EA638C]">
+                            {pinnedProducts.slice(0, 5).length} / 5
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 md:px-0">
+                        {pinnedProducts.slice(0, 5).map((product, index) => (
+                            <ProductCard key={`pinned-${product._id}`} product={product} index={index} />
+                        ))}
+                    </div>
+                </section>
+            )}
 
             {/* Product Grid */}
             <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 md:px-0">
