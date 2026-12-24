@@ -56,12 +56,21 @@ const ProductSchema = new mongoose.Schema(
     hasVariants: { type: Boolean, default: false },
     variants: [VariantSchema],
     isArchived: { type: Boolean, default: false },
+    isPinned: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    pinnedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
-  }
+  },
 );
 
 const generateSKU = (name, color, size, index = 0) => {
@@ -78,11 +87,20 @@ ProductSchema.pre("save", async function () {
       if (!v.sku) v.sku = generateSKU(this.name, v.color, v.size, idx);
     });
 
-    this.stock = this.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
+    this.stock = this.variants.reduce(
+      (sum, v) => sum + (Number(v.stock) || 0),
+      0,
+    );
 
-    const validPrices = this.variants.map((v) => Number(v.price) || 0).filter((p) => p > 0);
+    const validPrices = this.variants
+      .map((v) => Number(v.price) || 0)
+      .filter((p) => p > 0);
     const activePrices = this.variants
-      .map((v) => (v.isOnSale && v.discountPrice > 0 ? Number(v.discountPrice) : Number(v.price) || 0))
+      .map((v) =>
+        v.isOnSale && v.discountPrice > 0
+          ? Number(v.discountPrice)
+          : Number(v.price) || 0,
+      )
       .filter((p) => p > 0);
 
     if (validPrices.length > 0) {
@@ -98,8 +116,11 @@ ProductSchema.pre("save", async function () {
     if (!this.sku) this.sku = generateSKU(this.name, "ST", "ND");
 
     if (this.pricingTiers?.length > 0) {
-      const minTierQty = Math.min(...this.pricingTiers.map((t) => Number(t.minQuantity) || 1));
-      if (minTierQty < this.minOrderQuantity) this.minOrderQuantity = minTierQty;
+      const minTierQty = Math.min(
+        ...this.pricingTiers.map((t) => Number(t.minQuantity) || 1),
+      );
+      if (minTierQty < this.minOrderQuantity)
+        this.minOrderQuantity = minTierQty;
     }
   }
 });
@@ -110,13 +131,22 @@ ProductSchema.pre(["findOneAndUpdate", "updateOne"], function () {
   const data = update.$set || update;
 
   if (data.variants && data.variants.length > 0) {
-    data.stock = data.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
+    data.stock = data.variants.reduce(
+      (sum, v) => sum + (Number(v.stock) || 0),
+      0,
+    );
 
-    const originalPrices = data.variants.map((v) => Number(v.price)).filter((p) => p > 0);
+    const originalPrices = data.variants
+      .map((v) => Number(v.price))
+      .filter((p) => p > 0);
     if (originalPrices.length > 0) data.price = Math.min(...originalPrices);
 
     const salePrices = data.variants
-      .map((v) => (v.isOnSale && v.discountPrice > 0 ? Number(v.discountPrice) : Number(v.price)))
+      .map((v) =>
+        v.isOnSale && v.discountPrice > 0
+          ? Number(v.discountPrice)
+          : Number(v.price),
+      )
       .filter((p) => p > 0);
 
     if (salePrices.length > 0) {
@@ -126,11 +156,14 @@ ProductSchema.pre(["findOneAndUpdate", "updateOne"], function () {
 
     data.minOrderQuantity = data.variants[0]?.minOrderQuantity || 1;
   } else if (data.pricingTiers && data.pricingTiers.length > 0) {
-    const minTierQty = Math.min(...data.pricingTiers.map((t) => Number(t.minQuantity) || 1));
+    const minTierQty = Math.min(
+      ...data.pricingTiers.map((t) => Number(t.minQuantity) || 1),
+    );
     if (data.minOrderQuantity > minTierQty) {
       data.minOrderQuantity = minTierQty;
     }
   }
 });
 
-export default mongoose.models.Product || mongoose.model("Product", ProductSchema);
+export default mongoose.models.Product ||
+  mongoose.model("Product", ProductSchema);
