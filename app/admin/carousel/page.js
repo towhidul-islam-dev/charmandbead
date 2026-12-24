@@ -6,6 +6,17 @@ import {
   Calendar 
 } from "lucide-react";
 
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/svg+xml",
+  "application/pdf",
+]);
+const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+
 export default function AdminCarousel() {
   const [slides, setSlides] = useState([]);
   const [loadingSlides, setLoadingSlides] = useState(true);
@@ -29,8 +40,20 @@ export default function AdminCarousel() {
     setTimeout(() => setToast({ show: false, message: "", type: "success" }), 3000);
   };
 
+  // Validate selected file before upload
+  const validateFile = (selectedFile) => {
+    if (!selectedFile) return "Please select a file first.";
+    if (!ALLOWED_MIME_TYPES.has(selectedFile.type)) {
+      return "Unsupported file type. Use JPG, PNG, WebP, GIF, SVG, or PDF.";
+    }
+    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+      return `File is too large. Maximum allowed size is ${MAX_FILE_SIZE_MB} MB.`;
+    }
+    return null;
+  };
+
   // 1. Fetch all slides
-  const fetchSlides = useCallback(async () => {
+  /* const fetchSlides = useCallback(async () => {
     setLoadingSlides(true);
     try {
       const res = await fetch("/api/hero-slides?admin=true");
@@ -43,7 +66,25 @@ export default function AdminCarousel() {
     } finally {
       setLoadingSlides(false);
     }
-  }, []);
+  }, []); */
+  const fetchSlides = useCallback(async () => {
+  setLoadingSlides(true);
+  try {
+    const res = await fetch("/api/hero-slides?admin=true");
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error || `HTTP ${res.status}`);
+    }
+    setSlides(Array.isArray(data) ? data : []);
+    setStatus("");
+  } catch (err) {
+    console.error("Fetch Error:", err);
+    setSlides([]);
+    setStatus(`Error: ${err.message}`);
+  } finally {
+    setLoadingSlides(false);
+  }
+}, []);
 
   useEffect(() => {
     fetchSlides();
@@ -88,21 +129,38 @@ export default function AdminCarousel() {
     e.preventDefault();
     if (!file) return;
 
+    const validationError = validateFile(file);
+    if (validationError) {
+      setStatus(`Error: ${validationError}`);
+      triggerToast(validationError, "error");
+      return;
+    }
+
+    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+    if (!cloudName) {
+      const msg = "Missing NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME environment variable.";
+      setStatus(`Error: ${msg}`);
+      triggerToast(msg, "error");
+      return;
+    }
+
     setUploading(true);
     setStatus("Uploading to Cloudinary...");
 
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("upload_preset", "charmandbeads"); 
+      formData.append("upload_preset", "charmandbeads");
 
       const cloudRes = await fetch(
-        `https://api.cloudinary.com/v1_1/diabqgzyo/auto/upload`,
+        `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
         { method: "POST", body: formData }
       );
       
       const cloudData = await cloudRes.json();
-      if (!cloudData.secure_url) throw new Error(cloudData.error?.message || "Cloudinary Upload Failed");
+      if (!cloudRes.ok || !cloudData.secure_url) {
+        throw new Error(cloudData.error?.message || "Cloudinary Upload Failed");
+      }
 
       const format = file.type === "application/pdf" ? "pdf" : file.type.includes("svg") ? "svg" : "image";
 
@@ -186,12 +244,27 @@ export default function AdminCarousel() {
                     <span className="text-[10px] font-black uppercase tracking-widest">Select Visual</span>
                   </div>
                 )}
-                <input type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => {
-                  const f = e.target.files[0];
-                  if (!f) return;
-                  setFile(f);
-                  setPreview(f.type.includes("pdf") ? "/pdf-placeholder.png" : URL.createObjectURL(f));
-                }} />
+                <input
+                  type="file"
+                  className="hidden"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf"
+                  onChange={(e) => {
+                    const f = e.target.files[0];
+                    if (!f) return;
+                    const validationError = validateFile(f);
+                    if (validationError) {
+                      setFile(null);
+                      setPreview("");
+                      setStatus(`Error: ${validationError}`);
+                      triggerToast(validationError, "error");
+                      e.target.value = "";
+                      return;
+                    }
+                    setStatus("");
+                    setFile(f);
+                    setPreview(f.type === "application/pdf" ? "/pdf-placeholder.png" : URL.createObjectURL(f));
+                  }}
+                />
               </label>
 
               <div className="space-y-4">
