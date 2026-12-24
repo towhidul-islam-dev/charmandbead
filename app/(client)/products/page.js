@@ -65,7 +65,7 @@ async function ProductDataWrapper({ categorySlug, searchQuery, page, limit }) {
         if (foundCategory) filterId = foundCategory._id.toString();
     }
 
-    const showPinnedSection = !categorySlug && !searchQuery && page === 1;
+    const showPinnedSection = !categorySlug && !searchQuery;
 
     // 👈 Note: Ensure getProducts function supports accepting searchQuery!
     // (If getProducts accepts searchQuery as a param, update the arguments below accordingly)

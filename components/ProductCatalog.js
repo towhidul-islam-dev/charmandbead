@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ProductCard from './ProductCard';
 import {
@@ -38,6 +38,12 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [],
     const searchParams = useSearchParams();
     const inputRef = useRef(null);
 
+    // Pinned mobile slideshow refs & state
+    const pinnedTrackRef = useRef(null);
+    const resumeTimerRef = useRef(null);
+    const [activePinnedIndex, setActivePinnedIndex] = useState(0);
+    const [isPinnedPaused, setIsPinnedPaused] = useState(false);
+
     // Read category and search query directly from URL params on initial load
     const categoryFromUrl = searchParams.get('category') || 'All';
     const searchFromUrl = searchParams.get('search') || '';
@@ -54,6 +60,11 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [],
     // Live Suggestions State for Global DB search
     const [liveSuggestions, setLiveSuggestions] = useState([]);
     const [isSearching, setIsSearching] = useState(false);
+
+    const pinnedItems = useMemo(
+        () => (Array.isArray(pinnedProducts) ? pinnedProducts.slice(0, 5) : []),
+        [pinnedProducts]
+    );
 
     // Source array for local fallback (prefers full catalog list if passed)
     const catalogSource = useMemo(() => {
@@ -81,6 +92,72 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [],
             setSelectedSubCategory('All');
         }
     }, [categoryFromUrl]);
+
+    // Reset & pause slideshow when tab is hidden
+    useEffect(() => {
+        setActivePinnedIndex(0);
+        if (pinnedTrackRef.current) {
+            pinnedTrackRef.current.scrollTo({ left: 0, behavior: 'auto' });
+        }
+    }, [pinnedItems.length]);
+
+    useEffect(() => {
+        const onVisibilityChange = () => {
+            setIsPinnedPaused(document.hidden);
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () => {
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+            if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        };
+    }, []);
+
+    // 2-second auto-advance slideshow on mobile
+    useEffect(() => {
+        if (pinnedItems.length <= 1 || isPinnedPaused) return;
+
+        const interval = setInterval(() => {
+            setActivePinnedIndex((prev) => {
+                const next = (prev + 1) % pinnedItems.length;
+                const el = pinnedTrackRef.current;
+                if (el && window.innerWidth < 768) {
+                    el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
+                }
+                return next;
+            });
+        }, 2000);
+
+        return () => clearInterval(interval);
+    }, [pinnedItems.length, isPinnedPaused]);
+
+    const handlePinnedTouchStart = useCallback(() => {
+        if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        setIsPinnedPaused(true);
+    }, []);
+
+    const handlePinnedTouchEnd = useCallback(() => {
+        if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        resumeTimerRef.current = setTimeout(() => {
+            setIsPinnedPaused(false);
+        }, 1200);
+    }, []);
+
+    const handlePinnedScroll = useCallback(() => {
+        const el = pinnedTrackRef.current;
+        if (!el || el.clientWidth === 0) return;
+        const idx = Math.round(el.scrollLeft / el.clientWidth);
+        if (idx >= 0 && idx < pinnedItems.length && idx !== activePinnedIndex) {
+            setActivePinnedIndex(idx);
+        }
+    }, [activePinnedIndex, pinnedItems.length]);
+
+    const goToPinnedSlide = useCallback((idx) => {
+        setActivePinnedIndex(idx);
+        const el = pinnedTrackRef.current;
+        if (el) {
+            el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+        }
+    }, []);
 
     // Global + Local Fallback Search for Suggestions Across All Pages
     useEffect(() => {
@@ -263,8 +340,7 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [],
         !searchQuery.trim() &&
         selectedCategory === 'All' &&
         selectedSubCategory === 'All' &&
-        Array.isArray(pinnedProducts) &&
-        pinnedProducts.length > 0;
+        pinnedItems.length > 0;
 
     // Responsive Brand Styles
     const inputClass = "w-full appearance-none bg-gray-50 border border-transparent hover:border-gray-200 text-[#3E442B] px-3.5 py-3 sm:px-4 sm:py-3.5 pr-9 text-[10px] font-black uppercase tracking-widest outline-none cursor-pointer transition-all focus:bg-white focus:border-[#EA638C]/30 rounded-xl sm:rounded-2xl";
@@ -446,12 +522,58 @@ export default function ProductCatalog({ initialProducts = [], allProducts = [],
                             </h2>
                         </div>
                         <span className="text-[9px] font-black uppercase tracking-widest text-[#EA638C]">
-                            {pinnedProducts.slice(0, 5).length} / 5
+                            {pinnedItems.length} / 5
                         </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 md:px-0">
-                        {pinnedProducts.slice(0, 5).map((product, index) => (
-                            <ProductCard key={`pinned-${product._id}`} product={product} index={index} />
+
+                    {/* Mobile (< md): 2-second auto-advancing touch slideshow */}
+                    <div
+                        className="md:hidden"
+                        onTouchStart={handlePinnedTouchStart}
+                        onTouchEnd={handlePinnedTouchEnd}
+                        onTouchCancel={handlePinnedTouchEnd}
+                    >
+                        <div
+                            ref={pinnedTrackRef}
+                            onScroll={handlePinnedScroll}
+                            className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        >
+                            {pinnedItems.map((product, index) => (
+                                <div key={`pinned-mobile-${product._id}`} className="w-full shrink-0 snap-center px-1">
+                                    <ProductCard product={product} index={index} />
+                                </div>
+                            ))}
+                        </div>
+
+                        {pinnedItems.length > 1 && (
+                            <div className="flex items-center justify-center gap-2 mt-4">
+                                {pinnedItems.map((product, idx) => (
+                                    <button
+                                        key={`pinned-dot-${product._id}`}
+                                        type="button"
+                                        aria-label={`Go to pinned product ${idx + 1}`}
+                                        onClick={() => {
+                                            handlePinnedTouchStart();
+                                            goToPinnedSlide(idx);
+                                            handlePinnedTouchEnd();
+                                        }}
+                                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                                            idx === activePinnedIndex
+                                                ? 'w-6 bg-[#EA638C]'
+                                                : 'w-2 bg-[#3E442B]/25'
+                                        }`}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Desktop (md+): Single horizontal row for all pinned items */}
+                    <div className="hidden md:grid md:grid-flow-col md:auto-cols-fr gap-4 lg:gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {pinnedItems.map((product, index) => (
+                            <div key={`pinned-desktop-${product._id}`} className="min-w-0">
+                                <ProductCard product={product} index={index} />
+                            </div>
                         ))}
                     </div>
                 </section>
